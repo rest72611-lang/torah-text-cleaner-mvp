@@ -7,6 +7,14 @@ const paragraphOpenings = [
   "נמצא",
   "וכן נראה",
   "וביאור הדבר",
+  "ומכל מקום",
+  "מכל מקום",
+  "עוד יש",
+  "ועוד יש",
+  "ובזה",
+  "והטעם",
+  "ובאמת",
+  "וכן מצינו",
 ];
 
 function escapeRegExp(value: string): string {
@@ -30,11 +38,13 @@ export function splitLongParagraphs(text: string): string {
     .map((paragraph) => {
       const words = paragraph.trim().split(/\s+/);
 
-      if (words.length < 70) {
+      if (words.length < 55) {
         return paragraph;
       }
 
-      return paragraph.replace(/([.:;])\s+(?=[\u0590-\u05ff])/g, "$1\n\n");
+      return paragraph
+        .replace(/([.:;])\s+(?=[\u0590-\u05ff])/g, "$1\n\n")
+        .replace(/([!?])\s+(?=[\u0590-\u05ff])/g, "$1\n\n");
     })
     .join("\n\n");
 }

@@ -8,6 +8,14 @@ import { splitAfterMarkers } from "./rules/splitAfterMarkers";
 import { splitBeforeParagraphOpenings, splitLongParagraphs } from "./rules/splitLongParagraphs";
 import { detectLikelyReferences } from "./rules/detectLikelyReferences";
 
+function normalizePunctuation(text: string): string {
+  return text
+    .replace(/\s+([.,:;!?])/g, "$1")
+    .replace(/([,;:])(?=[^\s\n״])/g, "$1 ")
+    .replace(/\. (?=״)/g, ".")
+    .replace(/״\s*([.,:;!?])/g, "״$1");
+}
+
 function createHeadingSuggestions(text: string): TextSuggestion[] {
   return findLikelyHeadingSplits(text).map((item) => ({
     id: crypto.randomUUID(),
@@ -24,6 +32,7 @@ export function cleanText(rawText: string): CleanTextResult {
 
   cleanedText = normalizeSpaces(cleanedText);
   cleanedText = normalizeHebrewQuotes(cleanedText);
+  cleanedText = normalizePunctuation(cleanedText);
   cleanedText = splitAfterMarkers(cleanedText);
 
   const headingSuggestions = createHeadingSuggestions(cleanedText);

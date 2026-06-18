@@ -5,6 +5,11 @@ const suspicious = [
   { wrong: "בולם", suggested: "כולם", reason: "ייתכן שזו טעות OCR של ב/כ", confidence: 0.7 },
   { wrong: "בי", suggested: "כי", reason: "ייתכן שזו טעות OCR לפי ההקשר", confidence: 0.58 },
   { wrong: "חיב", suggested: "חייב", reason: "כתיב חסר חשוד בהקשר הלכתי", confidence: 0.72 },
+  { wrong: "נראח", suggested: "נראה", reason: "ייתכן חילוף OCR בין ה/ח בסוף מילה", confidence: 0.62 },
+  { wrong: "הלבח", suggested: "הלכה", reason: "ייתכן חילוף OCR בין כ/ב/ח במילה הלכתית שכיחה", confidence: 0.6 },
+  { wrong: "רמבם", suggested: "רמב״ם", reason: "נראה שחסרו גרשיים בראשי תיבות", confidence: 0.67 },
+  { wrong: "חכמיס", suggested: "חכמים", reason: "ייתכן חילוף OCR בין ם/ס בסוף מילה", confidence: 0.7 },
+  { wrong: "פעמיס", suggested: "פעמים", reason: "ייתכן חילוף OCR בין ם/ס בסוף מילה", confidence: 0.7 },
 ];
 
 export function detectSuspiciousOcrWords(text: string): TextSuggestion[] {
