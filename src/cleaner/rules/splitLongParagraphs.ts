@@ -29,6 +29,12 @@ const paragraphOpenings = [
   "ורש״י",
   "ובתוספות",
   "והקשו",
+  "ויהי רצון",
+  "וכאן המקום",
+  "וכן לרעייתי",
+  "וכן לכל",
+  "תדע",
+  "ועוד",
 ];
 
 function escapeRegExp(value: string): string {
@@ -39,9 +45,11 @@ export function splitBeforeParagraphOpenings(text: string): string {
   let result = text;
 
   for (const opening of paragraphOpenings) {
-    const pattern = new RegExp(`([^\\n])\\s+(${escapeRegExp(opening)})(?=\\s|[.,:;!?]|$)`, "g");
+    const pattern = new RegExp(`([^\\n])\\s*(${escapeRegExp(opening)})(?=\\s|[.,:;!?]|$)`, "g");
     result = result.replace(pattern, "$1\n\n$2");
   }
+
+  result = result.replace(/([^\n])\s+([בג])\s+(?=[\u0590-\u05ff])/g, "$1\n\n$2. ");
 
   return result;
 }
