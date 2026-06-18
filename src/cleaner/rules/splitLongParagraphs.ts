@@ -11,9 +11,11 @@ const leadingVavOpenings = [
   "וכן מצינו",
   "וכן לרעייתי",
   "וכן לכל",
-  "וכן",
+  "ואם עבר",
+  "וכבר כתבו",
   "ועוד יש",
   "ועוד",
+  "ואולם",
   "וביאור הדבר",
   "ומכל מקום",
   "ובזה",
@@ -23,6 +25,7 @@ const leadingVavOpenings = [
   "וקשה",
   "ויש לומר",
   "ולענין",
+  "ונראה",
   "ועיין",
   "ופירש רש״י",
   "ורש״י",
@@ -32,19 +35,59 @@ const leadingVavOpenings = [
   "וכאן המקום",
 ];
 
+const guardedLeadingVavOpenings = [
+  "ואם",
+  "וכן",
+  "וביציאתו",
+];
+
 const gluedLeadingVavOpenings = [
   "וכאן המקום",
 ];
 
 const spacedOpenings = [
+  "הנה כתבתי",
+  "הנה כתב",
+  "כתב בספר",
+  "כתב בס׳",
   "אמנם",
   "אבל",
+  "אלא",
+  "במקום שאסור",
+  "במקום שמותר",
+  "הגדולה",
   "נמצא",
   "מכל מקום",
   "עוד יש",
   "מעתה",
   "תדע",
   "דלרבא",
+];
+
+const guardedSpacedOpenings = [
+  "אסור",
+  "כתב",
+  "מבואר",
+  "בכניסתו",
+  "אחר",
+  "קודם",
+];
+
+const sectionContentOpenings = [
+  "דין",
+  "כתב",
+  "מבואר",
+  "דלרבא",
+  "אסור",
+  "מותר",
+  "ואם",
+  "וכן",
+  "אבל",
+  "אמנם",
+  "והנה",
+  "ועיין",
+  "אחר",
+  "קודם",
 ];
 
 function escapeRegExp(value: string): string {
@@ -56,10 +99,107 @@ function splitReplacement(previous: string, opening: string): string {
   return `${previous}${separator}\n\n${opening}`;
 }
 
+function currentSegmentBefore(text: string, offset: number): string {
+  const before = text.slice(0, offset + 1);
+  const lastBreak = before.lastIndexOf("\n\n");
+  return before.slice(lastBreak + 2).trim();
+}
+
+function isLongEnoughForGuardedSplit(segment: string): boolean {
+  const words = segment.split(/\s+/).filter(Boolean);
+  return segment.length >= 45 || words.length >= 7;
+}
+
+function guardedSplitReplacement(
+  match: string,
+  previous: string,
+  opening: string,
+  offset: number,
+  fullText: string,
+): string {
+  const segment = currentSegmentBefore(fullText, offset);
+
+  if (!isLongEnoughForGuardedSplit(segment)) {
+    return match;
+  }
+
+  return splitReplacement(previous, opening);
+}
+
+function splitAfterOpeningSourcePhrase(text: string): string {
+  return text
+    .split(/\n{2,}/)
+    .map((paragraph) => {
+      const trimmed = paragraph.trim();
+      const openingLineMatch = trimmed.match(
+        /^((?:סיע״ת\s+)?(?:סימן|סי׳|סי'|סעיף|תפלה|תפילה|מנחה)(?:\s+[\u0590-\u05ff״׳"']{1,8})?(?:\s+(?:סימן|סי׳|סי'|סעיף|תפלה|תפילה|מנחה)(?:\s+[\u0590-\u05ff״׳"']{1,8})?){0,3})\s+(.{35,})$/,
+      );
+
+      if (openingLineMatch) {
+        return `${openingLineMatch[1]}.\n\n${openingLineMatch[2]}`;
+      }
+
+      const sectionMatch = trimmed.match(
+        /^(.{3,45}\s+(?:סעיף|סי׳|סי'|סימן)\s+[\u0590-\u05ff״׳"']{1,6})\s+(.{30,})$/,
+      );
+
+      if (sectionMatch) {
+        return `${sectionMatch[1]}.\n\n${sectionMatch[2]}`;
+      }
+
+      const match = trimmed.match(
+        /^((?:כתב\s+)?(?:בספר|בס׳|בס'|בשו״ת|בשו"ת|מובא\s+ב)[^\n]{10,110}?(?:סי׳|סי'|סימן|ת״ב|ת"ב|שם|עמ׳|עמ'|דף|פרק|הל׳|הל'))\s+(.{35,})$/,
+      );
+
+      if (!match) {
+        return paragraph;
+      }
+
+      return `${match[1]}.\n\n${match[2]}`;
+    })
+    .join("\n\n");
+}
+
+function splitSectionMarkers(text: string): string {
+  return text
+    .replace(/([^\n])\s+([אבגדה])\.\s+(?=[\u0590-\u05ff])/g, "$1\n\n$2.\n\n")
+    .replace(/([^\n])\s+([אבגדה])\s+(?=[\u0590-\u05ff][^\n]{30,})/g, "$1\n\n$2.\n\n");
+}
+
+function shouldAttachSectionMarker(nextParagraph: string): boolean {
+  const trimmed = nextParagraph.trim();
+  const words = trimmed.split(/\s+/).filter(Boolean);
+
+  if (!trimmed) {
+    return false;
+  }
+
+  if (trimmed.length <= 130 || words.length <= 16) {
+    return true;
+  }
+
+  return sectionContentOpenings.some((opening) => trimmed.startsWith(`${opening} `));
+}
+
+function attachShortSectionMarkerBodies(text: string): string {
+  return text.replace(
+    /(^|\n\n)([אבגדה]\.)\n\n([^\n][\s\S]*?)(?=\n\n|$)/g,
+    (match: string, prefix: string, marker: string, nextParagraph: string) => {
+      if (!shouldAttachSectionMarker(nextParagraph)) {
+        return match;
+      }
+
+      return `${prefix}${marker} ${nextParagraph.trim()}`;
+    },
+  );
+}
+
 export function splitBeforeParagraphOpenings(text: string): string {
   let result = text;
 
-  result = result.replace(/([^\n])\s+([בג])\s+(?=[\u0590-\u05ff])/g, "$1\n\n$2. ");
+  result = splitAfterOpeningSourcePhrase(result);
+
+  result = splitSectionMarkers(result);
 
   for (const opening of gluedLeadingVavOpenings) {
     const pattern = new RegExp(`([^\\n])\\s*(${escapeRegExp(opening)})(?=\\s|[.,:;!?]|$)`, "g");
@@ -75,12 +215,24 @@ export function splitBeforeParagraphOpenings(text: string): string {
     );
   }
 
+  for (const opening of guardedLeadingVavOpenings) {
+    const pattern = new RegExp(`([^\\n])\\s+(${escapeRegExp(opening)})(?=\\s|[.,:;!?]|$)`, "g");
+    result = result.replace(pattern, guardedSplitReplacement);
+  }
+
   for (const opening of spacedOpenings) {
     const pattern = new RegExp(`([^\\n])\\s+(${escapeRegExp(opening)})(?=\\s|[.,:;!?]|$)`, "g");
     result = result.replace(pattern, (_match, previous: string, matchedOpening: string) =>
       splitReplacement(previous, matchedOpening),
     );
   }
+
+  for (const opening of guardedSpacedOpenings) {
+    const pattern = new RegExp(`([^\\n])\\s+(${escapeRegExp(opening)})(?=\\s|[.,:;!?]|$)`, "g");
+    result = result.replace(pattern, guardedSplitReplacement);
+  }
+
+  result = attachShortSectionMarkerBodies(result);
 
   return result;
 }
@@ -96,7 +248,15 @@ export function splitLongParagraphs(text: string): string {
       }
 
       return paragraph
-        .replace(/([.:;])\s+(?=[\u0590-\u05ff])/g, "$1\n\n")
+        .replace(/([.:;])\s+(?=[\u0590-\u05ff])/g, (match: string, punctuation: string, offset: number, fullText: string) => {
+          const beforePunctuation = fullText.slice(0, offset + 1).trim();
+
+          if (/^[אבגדה]\.$/.test(beforePunctuation)) {
+            return `${punctuation} `;
+          }
+
+          return `${punctuation}\n\n`;
+        })
         .replace(/([!?])\s+(?=[\u0590-\u05ff])/g, "$1\n\n");
     })
     .join("\n\n");

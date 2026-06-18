@@ -112,6 +112,7 @@ export const torahSamples: TorahSample[] = [
       "Contains suspicious OCR forms: קימן, וק ״ס, יסוקר, מתרמים.",
       "Doubtful OCR should remain suggestions only, not automatic fixes.",
       "Should split safely around והנה.",
+      "Current issue: raw and cleaned text looked almost identical; needs stronger conservative paragraph splitting.",
     ],
   },
   {

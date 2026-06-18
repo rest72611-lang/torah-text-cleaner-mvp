@@ -10,6 +10,10 @@ const suspicious = [
   { wrong: "רמבם", suggested: "רמב״ם", reason: "נראה שחסרו גרשיים בראשי תיבות", confidence: 0.67 },
   { wrong: "רשי", suggested: "רש״י", reason: "נראה שחסרו גרשיים בראשי תיבות", confidence: 0.64 },
   { wrong: "שוע", suggested: "שו״ע", reason: "נראה שחסרו גרשיים בראשי תיבות", confidence: 0.64 },
+  { wrong: "סיעת", suggested: "סיע״ת", reason: "נראה שחסרו גרשיים בראשי תיבות תורניים", confidence: 0.64 },
+  { wrong: "ביהמק", suggested: "ביהמ״ק", reason: "נראה שחסרו גרשיים בראשי תיבות תורניים", confidence: 0.64 },
+  { wrong: "איצ", suggested: "אי״צ", reason: "נראה שחסרו גרשיים בראשי תיבות הלכתיים", confidence: 0.62 },
+  { wrong: "סק", suggested: "ס״ק", reason: "נראה שחסרו גרשיים במראה מקום", confidence: 0.58 },
   { wrong: "קימן", suggested: "סימן", reason: "ייתכן חילוף OCR בין ק/ס במראה מקום", confidence: 0.64 },
   { wrong: "וק ״ס", suggested: "סי׳ / ס״ק", reason: "נראה שמראה מקום או ראשי תיבות נשברו בריווח OCR", confidence: 0.44 },
   { wrong: "יסוקר", suggested: "פסוק / יחזקאל", reason: "מילה חשודה בהקשר של דכתיב; כדאי לבדוק מול המקור", confidence: 0.42 },
@@ -36,6 +40,19 @@ const suspicious = [
   { wrong: "משוס", suggested: "משום", reason: "ייתכן חילוף OCR בין ס/ם בסוף מילה", confidence: 0.68 },
   { wrong: "גשכת", suggested: "בשבת", reason: "ייתכן חילוף OCR בין ג/ב וכ/ב", confidence: 0.56 },
   { wrong: "בלומת", suggested: "כלומר", reason: "ייתכן חילוף OCR במילת קישור למדנית שכיחה", confidence: 0.5 },
+  { wrong: "גבלה", suggested: "נבילה", reason: "מילה חשודה בהקשר הלכתי; ייתכן חילוף OCR בין ג/נ וב/י", confidence: 0.5 },
+  { wrong: "סופן", suggested: "מוסיף / סופן", reason: "מילה חשודה; ייתכן שיבוש OCR אך ההקשר צריך להכריע", confidence: 0.42 },
+  { wrong: "חויה", suggested: "חיה / חויה", reason: "מילה חשודה בהקשר הלכתי; כדאי לבדוק מול המקור", confidence: 0.42 },
+  { wrong: "בטוסיך", suggested: "במוסיף / בתוספת", reason: "מילה חשודה; ייתכן שיבוש OCR סביב מונח הלכתי", confidence: 0.44 },
+  { wrong: "ובטוסיך", suggested: "ובמוסיף / ובתוספת", reason: "מילה חשודה; ייתכן שיבוש OCR סביב מונח הלכתי", confidence: 0.44 },
+  { wrong: "דאסור", suggested: "אסור / דאסור", reason: "ייתכן שזה לשון ארמית תקינה או שיבוש OCR; כדאי לבדוק לפי ההקשר", confidence: 0.4 },
+  { wrong: "האסטיר", suggested: "האיסור / השוכר", reason: "מילה חשודה בהקשר הלכתי; כדאי לבדוק מול המקור", confidence: 0.45 },
+  { wrong: "שםם", suggested: "שם / שכר", reason: "רצף אותיות חשוד; ייתכן שיבוש OCR או הדבקת אות", confidence: 0.42 },
+  { wrong: "מוחר", suggested: "מותר", reason: "ייתכן חילוף OCR בין ח/ת במילה הלכתית שכיחה", confidence: 0.62 },
+  { wrong: "משב", suggested: "מ״ב / משנ״ב", reason: "ייתכן קיצור שבור של משנה ברורה או מ״ב", confidence: 0.5 },
+  { wrong: "ובמשב", suggested: "ובמ״ב / ובמשנ״ב", reason: "ייתכן קיצור שבור של משנה ברורה או מ״ב", confidence: 0.5 },
+  { wrong: "ס״קיז", suggested: "ס״ק י״ז", reason: "נראה שמראה מקום נדבק ללא רווח", confidence: 0.58 },
+  { wrong: "ק״ק", suggested: "ס״ק / ק״ק", reason: "ראשי תיבות או מראה מקום חשוד; כדאי לבדוק לפי ההקשר", confidence: 0.42 },
   { wrong: "חכמיס", suggested: "חכמים", reason: "ייתכן חילוף OCR בין ם/ס בסוף מילה", confidence: 0.7 },
   { wrong: "פעמיס", suggested: "פעמים", reason: "ייתכן חילוף OCR בין ם/ס בסוף מילה", confidence: 0.7 },
 ];
@@ -52,6 +69,31 @@ export function detectSuspiciousOcrWords(text: string): TextSuggestion[] {
         id: crypto.randomUUID(),
         type: "suspicious_word",
         original: item.wrong,
+        suggested: item.suggested,
+        reason: item.reason,
+        confidence: item.confidence,
+      });
+    }
+  }
+
+  const contextualSuspicious = [
+    {
+      pattern: /(שכר[^.\n]{0,50}מזונות|מזונות[^.\n]{0,50}(?:שכר|ליתן|צדקה))/g,
+      original: "מזונות",
+      suggested: "מעות / מזונות",
+      reason: "מילה תקינה אך חשודה בהקשר של שכר, נתינה או צדקה; כדאי לבדוק מול המקור",
+      confidence: 0.38,
+    },
+  ];
+
+  for (const item of contextualSuspicious) {
+    let match: RegExpExecArray | null;
+
+    while ((match = item.pattern.exec(text)) !== null) {
+      suggestions.push({
+        id: crypto.randomUUID(),
+        type: "suspicious_word",
+        original: item.original,
         suggested: item.suggested,
         reason: item.reason,
         confidence: item.confidence,
