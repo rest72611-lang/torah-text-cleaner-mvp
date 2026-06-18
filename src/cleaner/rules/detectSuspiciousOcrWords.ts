@@ -8,6 +8,13 @@ const suspicious = [
   { wrong: "נראח", suggested: "נראה", reason: "ייתכן חילוף OCR בין ה/ח בסוף מילה", confidence: 0.62 },
   { wrong: "הלבח", suggested: "הלכה", reason: "ייתכן חילוף OCR בין כ/ב/ח במילה הלכתית שכיחה", confidence: 0.6 },
   { wrong: "רמבם", suggested: "רמב״ם", reason: "נראה שחסרו גרשיים בראשי תיבות", confidence: 0.67 },
+  { wrong: "רשי", suggested: "רש״י", reason: "נראה שחסרו גרשיים בראשי תיבות", confidence: 0.64 },
+  { wrong: "שוע", suggested: "שו״ע", reason: "נראה שחסרו גרשיים בראשי תיבות", confidence: 0.64 },
+  { wrong: "קימן", suggested: "סימן", reason: "ייתכן חילוף OCR בין ק/ס במראה מקום", confidence: 0.64 },
+  { wrong: "וק ״ס", suggested: "סי׳ / ס״ק", reason: "נראה שמראה מקום או ראשי תיבות נשברו בריווח OCR", confidence: 0.44 },
+  { wrong: "יסוקר", suggested: "פסוק / יחזקאל", reason: "מילה חשודה בהקשר של דכתיב; כדאי לבדוק מול המקור", confidence: 0.42 },
+  { wrong: "מתרמים", suggested: "מתדמים", reason: "ייתכן חילוף OCR בין ר/ד בהקשר של דמיון למלאכים", confidence: 0.56 },
+  { wrong: "סוי״ט", suggested: "סימן / סעיף", reason: "ראשי תיבות או מראה מקום חשוד; כדאי לבדוק מול המקור", confidence: 0.42 },
   { wrong: "חכמיס", suggested: "חכמים", reason: "ייתכן חילוף OCR בין ם/ס בסוף מילה", confidence: 0.7 },
   { wrong: "פעמיס", suggested: "פעמים", reason: "ייתכן חילוף OCR בין ם/ס בסוף מילה", confidence: 0.7 },
 ];

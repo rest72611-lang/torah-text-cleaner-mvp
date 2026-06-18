@@ -11,6 +11,10 @@ import { detectLikelyReferences } from "./rules/detectLikelyReferences";
 function normalizePunctuation(text: string): string {
   return text
     .replace(/\s+([.,:;!?])/g, "$1")
+    .replace(/\(\s+/g, "(")
+    .replace(/\s+\)/g, ")")
+    .replace(/\[\s+/g, "[")
+    .replace(/\s+\]/g, "]")
     .replace(/([,;:])(?=[^\s\n״])/g, "$1 ")
     .replace(/\. (?=״)/g, ".")
     .replace(/״\s*([.,:;!?])/g, "״$1");

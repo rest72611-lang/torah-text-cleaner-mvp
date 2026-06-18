@@ -2,17 +2,58 @@ import { TextSuggestion } from "../types";
 
 const referenceWords = [
   "סימן",
+  "סי׳",
+  "סי'",
+  "סימ׳",
   "סעיף",
+  "סעי׳",
+  "סעי'",
+  "ס׳",
+  "בס׳",
   "פרק",
+  "פ״א",
+  "פ\"א",
+  "פ״ב",
+  "פ\"ב",
   "הלכה",
+  "הל׳",
+  "הל'",
   "דף",
   "עמוד",
+  "עמ׳",
+  "עמ'",
   "ס״ק",
   "ס\"ק",
+  "ס״ס",
+  "ס\"ס",
   "שו״ע",
   "שו\"ע",
+  "שמו״ע",
+  "שמו\"ע",
+  "יו״כ",
+  "יו\"כ",
+  "כת״ר",
+  "כת\"ר",
+  "קיצור שו״ע",
+  "קיצור השו״ע",
+  "קיצור שו\"ע",
   "רמב״ם",
   "רמב\"ם",
+  "רש״י",
+  "רש\"י",
+  "תוספות",
+  "תוס׳",
+  "תוס'",
+  "רא״ש",
+  "רא\"ש",
+  "הרא״ש",
+  "הרא\"ש",
+  "ריטב״א",
+  "ריטב\"א",
+  "ר״ן",
+  "ר\"ן",
+  "הראשונים",
+  "אחרונים",
   "משנה ברורה",
   "אורח חיים",
   "יורה דעה",
@@ -23,6 +64,8 @@ const referenceWords = [
   "פסחים",
   "קידושין",
   "מגילה",
+  "סוכה",
+  "ביצה",
   "נדה",
 ];
 
@@ -45,7 +88,7 @@ export function detectLikelyReferences(text: string): TextSuggestion[] {
   const seen = new Set<string>();
 
   for (const word of referenceWords) {
-    const pattern = new RegExp(`([^\\n]{0,18}${escapeRegExp(word)}(?=\\s|[.,:;!?]|$)[^\\n]{0,32})`, "g");
+    const pattern = new RegExp(`([^\\n]{0,18}${escapeRegExp(word)}(?=\\s|[.,:;!?)]|$)[^\\n]{0,32})`, "g");
     let match: RegExpExecArray | null;
 
     while ((match = pattern.exec(text)) !== null) {
@@ -66,7 +109,7 @@ export function detectLikelyReferences(text: string): TextSuggestion[] {
         type: "reference_structure",
         original,
         suggested: original,
-        reason: "נראה שיש כאן מראה מקום שכדאי לבדוק ולעצב בנפרד",
+        reason: "נראה שיש כאן מראה מקום או ראשי תיבות תורניים שכדאי לבדוק ולעצב בנפרד",
         confidence: 0.62,
       });
     }

@@ -101,4 +101,17 @@ export const torahSamples: TorahSample[] = [
       "כולל מילים חשודות: חכמיס, פעמיס.",
     ],
   },
+  {
+    id: "woman-angels-yom-kippur",
+    title: "אשה להדמות למלאכים / יום כיפור",
+    raw: `ב ומה שכת"ר האריך בסי' קנ"ז אי יכולה אשה להדמות למלאכים הנה כתבתי בס' שיח תפילה קעו ג' קימן ד' ק"ג על הא דאיתא בשו"ע וק "ס שהמתפלל שמו"ע צריך לכוין רגליו זה אצל זה דכתיב אצל המלאכים יסוקר ' י' ורגליהם רגל ישרה והנה בה' יו"כ הובא בשו"ע ם סוי"ט ס"ס שיש נוהגים לעמוד כל היום וכל הלילה דומיא דמלאכים העומדים תמיד ואין להם ישיבה כי ביו"כ אנו מתרמים למלאכים`,
+    notes: [
+      "Real messy Torah/OCR text.",
+      "Dense paragraph with no breaks and starts with section marker ב.",
+      "Contains references and abbreviations: כת״ר, סי׳, בס׳, שו״ע, שמו״ע, יו״כ, ס״ס.",
+      "Contains suspicious OCR forms: קימן, וק ״ס, יסוקר, מתרמים.",
+      "Doubtful OCR should remain suggestions only, not automatic fixes.",
+      "Should split safely around והנה.",
+    ],
+  },
 ];
