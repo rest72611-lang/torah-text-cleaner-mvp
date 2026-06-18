@@ -1,0 +1,44 @@
+import { TextSuggestion } from "../types";
+
+const suspicious = [
+  { wrong: "בבוד", suggested: "כבוד", reason: "ייתכן שזו טעות OCR של ב/כ", confidence: 0.68 },
+  { wrong: "בולם", suggested: "כולם", reason: "ייתכן שזו טעות OCR של ב/כ", confidence: 0.7 },
+  { wrong: "בי", suggested: "כי", reason: "ייתכן שזו טעות OCR לפי ההקשר", confidence: 0.58 },
+  { wrong: "חיב", suggested: "חייב", reason: "כתיב חסר חשוד בהקשר הלכתי", confidence: 0.72 },
+];
+
+export function detectSuspiciousOcrWords(text: string): TextSuggestion[] {
+  const suggestions: TextSuggestion[] = [];
+
+  for (const item of suspicious) {
+    const pattern = new RegExp(`(^|\\s)${item.wrong}(?=\\s|$|[.,:;!?])`, "g");
+    let match: RegExpExecArray | null;
+
+    while ((match = pattern.exec(text)) !== null) {
+      suggestions.push({
+        id: crypto.randomUUID(),
+        type: "suspicious_word",
+        original: item.wrong,
+        suggested: item.suggested,
+        reason: item.reason,
+        confidence: item.confidence,
+      });
+    }
+  }
+
+  const verseLikePattern = /(ביום\s+שמיני|שנאמר:\s+[^.\n]{0,40}שמיני|ימול\s+[^.\n]{0,40}שמיני|ערלתו\s+[^.\n]{0,40}שמיני)/g;
+  let verseMatch: RegExpExecArray | null;
+
+  while ((verseMatch = verseLikePattern.exec(text)) !== null) {
+    suggestions.push({
+      id: crypto.randomUUID(),
+      type: "suspicious_word",
+      original: "שמיני",
+      suggested: "השמיני",
+      reason: "בהקשר של פסוק או דין מילה ייתכן שחסרה ה״א הידיעה",
+      confidence: 0.6,
+    });
+  }
+
+  return suggestions;
+}
