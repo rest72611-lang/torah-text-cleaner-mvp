@@ -1,28 +1,27 @@
-const paragraphOpenings = [
+const leadingVavOpenings = [
   "וראיתי",
   "והנה",
-  "אמנם",
-  "אבל",
+  "ואמנם",
   "ולפי זה",
   "ולפי״ז",
   "ולפ״ז",
   "ועל פי זה",
   "ועל כן",
-  "נמצא",
   "וכן נראה",
+  "וכן מצינו",
+  "וכן לרעייתי",
+  "וכן לכל",
+  "וכן",
+  "ועוד יש",
+  "ועוד",
   "וביאור הדבר",
   "ומכל מקום",
-  "מכל מקום",
-  "עוד יש",
-  "ועוד יש",
   "ובזה",
   "והטעם",
   "ובאמת",
-  "וכן מצינו",
   "ולכאורה",
   "וקשה",
   "ויש לומר",
-  "מעתה",
   "ולענין",
   "ועיין",
   "ופירש רש״י",
@@ -31,25 +30,57 @@ const paragraphOpenings = [
   "והקשו",
   "ויהי רצון",
   "וכאן המקום",
-  "וכן לרעייתי",
-  "וכן לכל",
+];
+
+const gluedLeadingVavOpenings = [
+  "וכאן המקום",
+];
+
+const spacedOpenings = [
+  "אמנם",
+  "אבל",
+  "נמצא",
+  "מכל מקום",
+  "עוד יש",
+  "מעתה",
   "תדע",
-  "ועוד",
+  "דלרבא",
 ];
 
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+function splitReplacement(previous: string, opening: string): string {
+  const separator = /[.!?:;׃^]$/.test(previous) ? "" : ".";
+  return `${previous}${separator}\n\n${opening}`;
+}
+
 export function splitBeforeParagraphOpenings(text: string): string {
   let result = text;
 
-  for (const opening of paragraphOpenings) {
+  result = result.replace(/([^\n])\s+([בג])\s+(?=[\u0590-\u05ff])/g, "$1\n\n$2. ");
+
+  for (const opening of gluedLeadingVavOpenings) {
     const pattern = new RegExp(`([^\\n])\\s*(${escapeRegExp(opening)})(?=\\s|[.,:;!?]|$)`, "g");
-    result = result.replace(pattern, "$1\n\n$2");
+    result = result.replace(pattern, (_match, previous: string, matchedOpening: string) =>
+      splitReplacement(previous, matchedOpening),
+    );
   }
 
-  result = result.replace(/([^\n])\s+([בג])\s+(?=[\u0590-\u05ff])/g, "$1\n\n$2. ");
+  for (const opening of leadingVavOpenings) {
+    const pattern = new RegExp(`([^\\n])\\s+(${escapeRegExp(opening)})(?=\\s|[.,:;!?]|$)`, "g");
+    result = result.replace(pattern, (_match, previous: string, matchedOpening: string) =>
+      splitReplacement(previous, matchedOpening),
+    );
+  }
+
+  for (const opening of spacedOpenings) {
+    const pattern = new RegExp(`([^\\n])\\s+(${escapeRegExp(opening)})(?=\\s|[.,:;!?]|$)`, "g");
+    result = result.replace(pattern, (_match, previous: string, matchedOpening: string) =>
+      splitReplacement(previous, matchedOpening),
+    );
+  }
 
   return result;
 }

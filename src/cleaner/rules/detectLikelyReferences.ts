@@ -28,6 +28,12 @@ const referenceWords = [
   "ס\"ס",
   "ה״ק",
   "ה\"ק",
+  "עכ״פ",
+  "עכ\"פ",
+  "משא״כ",
+  "משא\"כ",
+  "ה״נ",
+  "ה\"נ",
   "שו״ע",
   "שו\"ע",
   "שמו״ע",
@@ -62,6 +68,10 @@ const referenceWords = [
   "סמ\"ע",
   "היסת",
   "קנסות",
+  "נהרבלאי",
+  "כיסוי הדם",
+  "מוקצה",
+  "מוקנה",
   "משנה ברורה",
   "אורח חיים",
   "יורה דעה",
@@ -94,6 +104,7 @@ function hasSeenNearMatch(seen: Set<string>, value: string): boolean {
 export function detectLikelyReferences(text: string): TextSuggestion[] {
   const suggestions: TextSuggestion[] = [];
   const seen = new Set<string>();
+  const seenWords = new Set<string>();
 
   for (const word of referenceWords) {
     const pattern = new RegExp(`([^\\n]{0,18}${escapeRegExp(word)}(?=\\s|[.,:;!?)]|$)[^\\n]{0,32})`, "g");
@@ -110,7 +121,12 @@ export function detectLikelyReferences(text: string): TextSuggestion[] {
         continue;
       }
 
+      if (seenWords.has(word)) {
+        continue;
+      }
+
       seen.add(original);
+      seenWords.add(word);
 
       suggestions.push({
         id: crypto.randomUUID(),
