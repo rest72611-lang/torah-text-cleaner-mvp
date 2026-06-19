@@ -1,4 +1,5 @@
 import { TextSuggestion } from "../types";
+import { isHebrewSectionMarker } from "../suggestions";
 
 const suspicious = [
   { wrong: "בבוד", suggested: "כבוד", reason: "ייתכן שזו טעות OCR של ב/כ", confidence: 0.68 },
@@ -11,6 +12,11 @@ const suspicious = [
   { wrong: "רשי", suggested: "רש״י", reason: "נראה שחסרו גרשיים בראשי תיבות", confidence: 0.64 },
   { wrong: "שוע", suggested: "שו״ע", reason: "נראה שחסרו גרשיים בראשי תיבות", confidence: 0.64 },
   { wrong: "סיעת", suggested: "סיע״ת", reason: "נראה שחסרו גרשיים בראשי תיבות תורניים", confidence: 0.64 },
+  { wrong: "בסד", suggested: "בס״ד", reason: "נראה שחסרו גרשיים בראשי תיבות תורניים", confidence: 0.66 },
+  { wrong: "שליטא", suggested: "שליט״א", reason: "נראה שחסרו גרשיים בתואר רבני", confidence: 0.66 },
+  { wrong: "הרהג", suggested: "הרה״ג", reason: "נראה שחסרו גרשיים בתואר רבני", confidence: 0.66 },
+  { wrong: "בעזה", suggested: "בעז״ה", reason: "נראה שחסרו גרשיים בראשי תיבות תורניים", confidence: 0.64 },
+  { wrong: "ני", suggested: "נ״י", reason: "ייתכן שחסרו גרשיים בתואר או ברכה אחרי שם", confidence: 0.44 },
   { wrong: "ביהמק", suggested: "ביהמ״ק", reason: "נראה שחסרו גרשיים בראשי תיבות תורניים", confidence: 0.64 },
   { wrong: "איצ", suggested: "אי״צ", reason: "נראה שחסרו גרשיים בראשי תיבות הלכתיים", confidence: 0.62 },
   { wrong: "סק", suggested: "ס״ק", reason: "נראה שחסרו גרשיים במראה מקום", confidence: 0.58 },
@@ -57,6 +63,97 @@ const suspicious = [
   { wrong: "פעמיס", suggested: "פעמים", reason: "ייתכן חילוף OCR בין ם/ס בסוף מילה", confidence: 0.7 },
 ];
 
+const manualReviewFragments = [
+  "מקאסר",
+  "פשוס",
+  "משיבא",
+  "מספקא",
+  "דליהא",
+  "להוחר",
+  "מהצקי",
+  "נחלע",
+  "שבקנא",
+  "בא ים",
+  "בי את",
+  "איר",
+];
+
+const commonHebrewWords = new Set([
+  "אדם",
+  "אבל",
+  "אחר",
+  "אמר",
+  "אינו",
+  "איסור",
+  "אלו",
+  "אמת",
+  "בזה",
+  "בכל",
+  "בשם",
+  "דבר",
+  "דין",
+  "הוא",
+  "היה",
+  "היו",
+  "וכן",
+  "יכול",
+  "כאן",
+  "כיון",
+  "כלום",
+  "כתב",
+  "לכן",
+  "לפי",
+  "מותר",
+  "מצוה",
+  "משום",
+  "נראה",
+  "ספר",
+  "צריך",
+  "קודם",
+  "ראה",
+  "ראו",
+  "שאין",
+  "שיש",
+  "שלא",
+  "שם",
+  "תורה",
+]);
+
+function addManualReviewSuggestion(suggestions: TextSuggestion[], original: string, confidence: number): void {
+  if (isHebrewSectionMarker(original)) {
+    return;
+  }
+
+  if (suggestions.some((suggestion) => suggestion.original === original)) {
+    return;
+  }
+
+  suggestions.push({
+    id: crypto.randomUUID(),
+    type: "suspicious_word",
+    original,
+    suggested: original,
+    reason: "Suspicious OCR-like Hebrew word; check manually",
+    confidence,
+  });
+}
+
+function looksLikeSuspiciousHebrewShape(word: string): boolean {
+  if (isHebrewSectionMarker(word)) {
+    return false;
+  }
+
+  if (word.length < 4 || commonHebrewWords.has(word)) {
+    return false;
+  }
+
+  if (/(?:קאס|צק|חלע|ליהא|הוחר|שבק|יבי|יבא|וס$|יס$|ס$)/.test(word)) {
+    return true;
+  }
+
+  return /[א-ת][״׳'][א-ת]{3,}/.test(word);
+}
+
 export function detectSuspiciousOcrWords(text: string): TextSuggestion[] {
   const suggestions: TextSuggestion[] = [];
 
@@ -65,6 +162,10 @@ export function detectSuspiciousOcrWords(text: string): TextSuggestion[] {
     let match: RegExpExecArray | null;
 
     while ((match = pattern.exec(text)) !== null) {
+      if (isHebrewSectionMarker(match[0])) {
+        continue;
+      }
+
       suggestions.push({
         id: crypto.randomUUID(),
         type: "suspicious_word",
@@ -112,6 +213,51 @@ export function detectSuspiciousOcrWords(text: string): TextSuggestion[] {
       suggested: "השמיני",
       reason: "בהקשר של פסוק או דין מילה ייתכן שחסרה ה״א הידיעה",
       confidence: 0.6,
+    });
+  }
+
+  for (const fragment of manualReviewFragments) {
+    const pattern = new RegExp(`(^|\\s)${fragment}(?=\\s|$|[.,:;!?])`, "g");
+
+    if (pattern.test(text)) {
+      addManualReviewSuggestion(suggestions, fragment, fragment.includes(" ") ? 0.52 : 0.58);
+    }
+  }
+
+  const wordPattern = /[\u0590-\u05ff][\u0590-\u05ff״׳']{2,12}/g;
+  let wordMatch: RegExpExecArray | null;
+  let shapeCount = 0;
+
+  while ((wordMatch = wordPattern.exec(text)) !== null && shapeCount < 6) {
+    const original = wordMatch[0];
+
+    if (isHebrewSectionMarker(original) || !looksLikeSuspiciousHebrewShape(original)) {
+      continue;
+    }
+
+    shapeCount += 1;
+    addManualReviewSuggestion(suggestions, original, 0.44);
+  }
+
+  const mergedHaskamaTokenPattern = /[\u0590-\u05ff]{12,}/g;
+  let mergedMatch: RegExpExecArray | null;
+  let mergedCount = 0;
+
+  while ((mergedMatch = mergedHaskamaTokenPattern.exec(text)) !== null && mergedCount < 3) {
+    const original = mergedMatch[0];
+
+    if (!/(ספר|מחבר|הערות|הסכמה|הקדמה|תשובות|הלכות)/.test(original)) {
+      continue;
+    }
+
+    mergedCount += 1;
+    suggestions.push({
+      id: crypto.randomUUID(),
+      type: "suspicious_word",
+      original,
+      suggested: original,
+      reason: "מילה ארוכה שנראית אולי מחוברת סביב לשון הסכמה או הקדמה; כדאי לבדוק אם חסר רווח",
+      confidence: 0.34,
     });
   }
 

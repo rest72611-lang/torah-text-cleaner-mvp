@@ -36,7 +36,7 @@ body {
 .panel,
 .suggestion,
 .sample-notes,
-.batch-report {
+.quality-report {
   background: white;
   border: 1px solid #ddd4c7;
   border-radius: 8px;
@@ -116,18 +116,48 @@ button.secondary {
 }
 
 .sample-notes ul,
-.batch-report ul {
+.quality-report ul {
   margin: 8px 0 0;
   padding-right: 22px;
 }
 
-.batch-report {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
+.quality-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: start;
+  margin-bottom: 16px;
 }
 
-.batch-report div {
+.quality-header h2,
+.quality-header p,
+.quality-sample h3,
+.quality-metrics {
+  margin: 0;
+}
+
+.quality-header p {
+  color: #555;
+}
+
+.quality-header > strong,
+.quality-sample-header span {
+  border-radius: 999px;
+  padding: 6px 10px;
+  background: #efe9dc;
+  color: #263c34;
+  white-space: nowrap;
+}
+
+.quality-totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.quality-totals div,
+.quality-metrics div {
   display: grid;
   gap: 4px;
   background: #f7f5f0;
@@ -135,13 +165,99 @@ button.secondary {
   padding: 12px;
 }
 
-.batch-report span {
+.quality-totals span,
+.quality-metrics dd {
   font-size: 24px;
   font-weight: 700;
 }
 
-.batch-report ul {
-  grid-column: 1 / -1;
+.quality-samples {
+  display: grid;
+  gap: 14px;
+}
+
+.quality-worst {
+  border: 1px solid #eee6db;
+  border-radius: 8px;
+  padding: 14px;
+  margin-bottom: 16px;
+}
+
+.quality-worst ol {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding-left: 24px;
+  padding-right: 0;
+}
+
+.quality-worst li {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+}
+
+.quality-sample {
+  border: 1px solid #eee6db;
+  border-radius: 8px;
+  padding: 14px;
+}
+
+.quality-sample-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: start;
+  margin-bottom: 12px;
+}
+
+.quality-good .quality-sample-header span {
+  background: #dcebe1;
+}
+
+.quality-needs-review .quality-sample-header span {
+  background: #f0e2bd;
+}
+
+.quality-bad .quality-sample-header span {
+  background: #f4c9c0;
+}
+
+.quality-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.quality-metrics dt,
+.quality-types strong,
+.quality-warnings strong,
+.quality-worst > strong,
+.quality-totals strong {
+  color: #555;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0;
+}
+
+.quality-metrics dd {
+  margin: 0;
+}
+
+.quality-types,
+.quality-warnings {
+  margin-top: 12px;
+}
+
+.quality-types ul,
+.quality-warnings ul {
+  padding-left: 20px;
+  padding-right: 0;
+}
+
+.quality-warnings {
+  color: #7b2f1d;
 }
 
 .results {
@@ -190,7 +306,8 @@ pre {
   .toolbar,
   .results,
   .suggestion-boxes,
-  .batch-report {
+  .quality-totals,
+  .quality-metrics {
     grid-template-columns: 1fr;
   }
 

@@ -73,6 +73,22 @@ const guardedSpacedOpenings = [
   "קודם",
 ];
 
+const guardedHaskamaOpenings = [
+  "שמחתי מאוד",
+  "להשיב",
+  "את ספר",
+  "המחבר",
+  "הרב",
+  "והם הגיעו",
+  "לעבור על הספר",
+  "במשך הרב",
+  "לקרוא את",
+  "ההערות",
+  "והמאירות",
+  "ועוד חזון",
+  "יישר חילך",
+];
+
 const sectionContentOpenings = [
   "דין",
   "כתב",
@@ -95,7 +111,9 @@ function escapeRegExp(value: string): string {
 }
 
 function splitReplacement(previous: string, opening: string): string {
-  const separator = /[.!?:;׃^]$/.test(previous) ? "" : ".";
+  const trimmedPrevious = previous.trim();
+  const endsWithConnector = /(?:מאת|במשך|אל|על|את|של)$/.test(trimmedPrevious);
+  const separator = /[.!?:;׃^]$/.test(previous) || endsWithConnector ? "" : ".";
   return `${previous}${separator}\n\n${opening}`;
 }
 
@@ -126,13 +144,38 @@ function guardedSplitReplacement(
   return splitReplacement(previous, opening);
 }
 
+function haskamaSplitReplacement(
+  match: string,
+  previous: string,
+  opening: string,
+  offset: number,
+  fullText: string,
+): string {
+  const segment = currentSegmentBefore(fullText, offset);
+  const words = segment.split(/\s+/).filter(Boolean);
+
+  if (segment.length < 24 && words.length < 3) {
+    return match;
+  }
+
+  const separator = /[.!?:;׃^]$/.test(previous) || /(?:מאת|במשך|אל|על|את|של)$/.test(segment) ? "" : ".";
+  return `${previous}${separator}\n\n${opening}`;
+}
+
 function splitAfterOpeningSourcePhrase(text: string): string {
   return text
     .split(/\n{2,}/)
     .map((paragraph) => {
       const trimmed = paragraph.trim();
+
+      const divineHelpMatch = trimmed.match(/^(בס״ד)\s+(.{35,})$/);
+
+      if (divineHelpMatch) {
+        return `${divineHelpMatch[1]}.\n\n${divineHelpMatch[2]}`;
+      }
+
       const openingLineMatch = trimmed.match(
-        /^((?:סיע״ת\s+)?(?:סימן|סי׳|סי'|סעיף|תפלה|תפילה|מנחה)(?:\s+[\u0590-\u05ff״׳"']{1,8})?(?:\s+(?:סימן|סי׳|סי'|סעיף|תפלה|תפילה|מנחה)(?:\s+[\u0590-\u05ff״׳"']{1,8})?){0,3})\s+(.{35,})$/,
+        /^((?:(?:בס״ד|סיע״ת)\s+)?(?:סימן|סי׳|סי'|סעיף|תפלה|תפילה|מנחה|הסכמה|הקדמה)(?:\s+[\u0590-\u05ff״׳"']{1,8})?(?:\s+(?:סימן|סי׳|סי'|סעיף|תפלה|תפילה|מנחה|הסכמה|הקדמה)(?:\s+[\u0590-\u05ff״׳"']{1,8})?){0,3})\s+(.{35,})$/,
       );
 
       if (openingLineMatch) {
@@ -230,6 +273,11 @@ export function splitBeforeParagraphOpenings(text: string): string {
   for (const opening of guardedSpacedOpenings) {
     const pattern = new RegExp(`([^\\n])\\s+(${escapeRegExp(opening)})(?=\\s|[.,:;!?]|$)`, "g");
     result = result.replace(pattern, guardedSplitReplacement);
+  }
+
+  for (const opening of guardedHaskamaOpenings) {
+    const pattern = new RegExp(`([^\\n])\\s+(${escapeRegExp(opening)})(?=\\s|[.,:;!?]|$)`, "g");
+    result = result.replace(pattern, haskamaSplitReplacement);
   }
 
   result = attachShortSectionMarkerBodies(result);

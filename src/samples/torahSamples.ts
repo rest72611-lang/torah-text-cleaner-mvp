@@ -183,4 +183,27 @@ export const torahSamples: TorahSample[] = [
       "Many ב/כ, ס/ם, ט/ע, ג/כ style confusions.",
     ],
   },
+  {
+    id: "mikveh-kortov-mareh",
+    title: "מקוה / קורטוב / הכל הולך אחר המראה",
+    raw: `חסר קורטוב שנפל לתוכן קורטוב יין ומראיהן כמראה יין ונפלו למקוה לא פסלוהו א וכן ג' לוגין מים חסר קורטוב שנפל לתוכן קורטוב חלב ומראיהן כמראה מים ונפלו למקוה לא פסלוהו ר' יוחנן בן נורי אומר הכל הולך אחר המראה א הא מיבעיא בעי לה רב פפא דבעי רב פפא רב תני חסר קורטוב ברישא אבל שלשה לוגין לתנא קמא פסלי ואתא ר' יוחנן למימר הכל הולך אחר המראה ורב`,
+    expected: `חסר קורטוב שנפל לתוכן קורטוב יין ומראיהן כמראה יין ונפלו למקוה לא פסלוהו.
+
+א. וכן ג׳ לוגין מים חסר קורטוב שנפל לתוכן קורטוב חלב ומראיהן כמראה מים ונפלו למקוה לא פסלוהו.
+
+ר׳ יוחנן בן נורי אומר הכל הולך אחר המראה.
+
+א. הא מיבעיא בעי לה רב פפא, דבעי רב פפא: רב תני חסר קורטוב ברישא.
+
+אבל שלשה לוגין לתנא קמא פסלי, ואתא ר׳ יוחנן למימר הכל הולך אחר המראה.
+
+ורב...`,
+    notes: [
+      "Real Mishnah/Gemara style sample.",
+      "Protects the phrase הכל הולך אחר המראה from accidental splitting.",
+      "Checks standalone א markers that introduce a new clause.",
+      "Checks Hebrew geresh normalization: ג' and ר' should become ג׳ and ר׳.",
+      "Should produce a technical cleanup signal even if there are no doubtful OCR suggestions.",
+    ],
+  },
 ];

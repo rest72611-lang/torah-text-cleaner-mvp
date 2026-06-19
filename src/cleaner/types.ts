@@ -1,9 +1,11 @@
 export type SuggestionType =
   | "heading_split"
   | "suspicious_word"
+  | "suspicious_marker"
   | "paragraph_split"
   | "footnote_split"
-  | "reference_structure";
+  | "reference_structure"
+  | "technical_cleanup";
 
 export type TextSuggestion = {
   id: string;

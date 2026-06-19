@@ -13,6 +13,8 @@ const referenceWords = [
   "ס׳",
   "בס׳",
   "בספר",
+  "ספר",
+  "תשובות",
   "כרם שם טוב",
   "ת״ב",
   "ת\"ב",
@@ -84,6 +86,11 @@ const referenceWords = [
   "תפלה",
   "תפילה",
   "מנחה",
+  "הלכות",
+  "המחבר",
+  "הערות",
+  "הסכמה",
+  "הקדמה",
   "משנ״ב",
   "משנ\"ב",
   "מ״ב",
@@ -121,6 +128,28 @@ const halachicTerms = [
   "בשר",
 ];
 
+const strongReferenceMarkers = [
+  "שו״ע",
+  "שו\"ע",
+  "רמ״א",
+  "רמ\"א",
+  "ס״ק",
+  "ס\"ק",
+  "סי׳",
+  "סי'",
+  "יו״כ",
+  "יו\"כ",
+  "רמח״ל",
+  "רמח\"ל",
+  "רמב״ם",
+  "רמב\"ם",
+];
+
+const indexedReferencePattern =
+  /(^|\s)[ובכמשל]?(סי׳|סי'|סעיף|ס״ק|ס"ק|דף)\s+(?:\d{1,4}|[\u0590-\u05ff]{1,2}|[\u0590-\u05ff]+[״׳'][\u0590-\u05ff״׳']*)(?=\s|[.,:;!?)]|$)/;
+
+const amudReferencePattern = /(^|\s)[ובכמשל]?(ע״א|ע"א|ע״ב|ע"ב)(?=\s|[.,:;!?)]|$)/;
+
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
@@ -133,6 +162,29 @@ function hasSeenNearMatch(seen: Set<string>, value: string): boolean {
   }
 
   return false;
+}
+
+function findConcreteReferenceMarker(text: string): string | null {
+  const indexedMatch = text.match(indexedReferencePattern);
+
+  if (indexedMatch) {
+    return indexedMatch[2];
+  }
+
+  const amudMatch = text.match(amudReferencePattern);
+
+  if (amudMatch) {
+    return amudMatch[2];
+  }
+
+  for (const marker of strongReferenceMarkers) {
+    const pattern = new RegExp(`(^|\\s)[ובכמשל]?${escapeRegExp(marker)}(?=\\s|[.,:;!?)]|$)`);
+    if (pattern.test(text)) {
+      return marker;
+    }
+  }
+
+  return null;
 }
 
 export function detectLikelyReferences(text: string): TextSuggestion[] {
@@ -150,8 +202,9 @@ export function detectLikelyReferences(text: string): TextSuggestion[] {
 
     while ((contextualMatch = pattern.exec(text)) !== null) {
       const original = contextualMatch[1].trim();
+      const marker = findConcreteReferenceMarker(original);
 
-      if (!original || hasSeenNearMatch(seen, original)) {
+      if (!original || !marker || hasSeenNearMatch(seen, original)) {
         continue;
       }
 
@@ -162,7 +215,7 @@ export function detectLikelyReferences(text: string): TextSuggestion[] {
         type: "reference_structure",
         original,
         suggested: original,
-        reason: "נראה שיש כאן מראה מקום עם ״שם״ שכדאי לבדוק ולעצב בנפרד",
+        reason: `Detected possible acronym/reference: ${marker}`,
         confidence: 0.6,
       });
     }
@@ -174,6 +227,11 @@ export function detectLikelyReferences(text: string): TextSuggestion[] {
 
     while ((termMatch = pattern.exec(text)) !== null) {
       const original = termMatch[2].trim();
+      const marker = findConcreteReferenceMarker(original);
+
+      if (!marker) {
+        continue;
+      }
 
       if (seenWords.has(term)) {
         continue;
@@ -186,7 +244,7 @@ export function detectLikelyReferences(text: string): TextSuggestion[] {
         type: "reference_structure",
         original,
         suggested: original,
-        reason: "נראה שיש כאן מונח הלכתי מרכזי שכדאי לסמן לבדיקה",
+        reason: `Detected possible acronym/reference: ${marker}`,
         confidence: 0.58,
       });
     }
@@ -197,9 +255,14 @@ export function detectLikelyReferences(text: string): TextSuggestion[] {
     let match: RegExpExecArray | null;
 
     while ((match = pattern.exec(text)) !== null) {
-      const original = match[1].trim();
+      const original = match[1].trim().replace(/^[\u0590-\u05ff]\s+/, "");
+      const marker = findConcreteReferenceMarker(original);
 
       if (!original || original.length < word.length) {
+        continue;
+      }
+
+      if (!marker) {
         continue;
       }
 
@@ -219,7 +282,7 @@ export function detectLikelyReferences(text: string): TextSuggestion[] {
         type: "reference_structure",
         original,
         suggested: original,
-        reason: "נראה שיש כאן מראה מקום או ראשי תיבות תורניים שכדאי לבדוק ולעצב בנפרד",
+        reason: `Detected possible acronym/reference: ${marker}`,
         confidence: 0.62,
       });
     }
