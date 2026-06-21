@@ -146,10 +146,39 @@ function hasVeryLongCleanedParagraph(text: string): boolean {
     });
 }
 
+function cleanedParagraphs(text: string): string[] {
+  return text.split(/\n{2,}/).map((paragraph) => paragraph.trim()).filter(Boolean);
+}
+
+function hasStandaloneSingleLetterLine(text: string): boolean {
+  return text.split(/\n+/).some((line) => /^[\u05d0-\u05ea]$/.test(line.trim()));
+}
+
+function hasStandaloneMarkerLine(text: string): boolean {
+  return text.split(/\n+/).some((line) => /^[\u05d0-\u05ea]\.$/.test(line.trim()));
+}
+
+function hasPossibleOverSplitting(rawText: string, cleanedText: string): boolean {
+  const rawParagraphCount = cleanedParagraphs(rawText).length;
+  const paragraphs = cleanedParagraphs(cleanedText);
+  const veryShortParagraphs = paragraphs.filter((paragraph) => {
+    const words = paragraph.split(/\s+/).filter(Boolean);
+    return paragraph.length <= 6 || words.length <= 1;
+  }).length;
+
+  if (rawParagraphCount <= 1 && paragraphs.length >= 5 && veryShortParagraphs >= 1) {
+    return true;
+  }
+
+  return paragraphs.length >= rawParagraphCount + 5 && veryShortParagraphs >= 2;
+}
+
 function scorePenaltyForWarning(warning: string): number {
   if (
     warning.includes("protected phrase") ||
     warning.includes("known bad split") ||
+    warning.includes("Standalone single-letter line") ||
+    warning.includes("Standalone Hebrew marker line") ||
     warning.includes("No suggestions") ||
     warning.includes("much shorter")
   ) {
@@ -158,6 +187,7 @@ function scorePenaltyForWarning(warning: string): number {
 
   if (
     warning.includes("Many suggestions") ||
+    warning.includes("Possible over-splitting") ||
     warning.includes("too many suspicious_word") ||
     warning.includes("unusually high") ||
     warning.includes("punctuation") ||
@@ -296,6 +326,18 @@ function buildSampleQualityReport(sample: TorahSample, result: CleanTextResult):
     warnings.push("Cleaned text still contains very long paragraphs after cleanup.");
   }
 
+  if (hasStandaloneSingleLetterLine(result.cleanedText)) {
+    warnings.push("Standalone single-letter line detected");
+  }
+
+  if (hasStandaloneMarkerLine(result.cleanedText)) {
+    warnings.push("Standalone Hebrew marker line detected; marker should be attached to meaningful following text.");
+  }
+
+  if (hasPossibleOverSplitting(sample.raw, result.cleanedText)) {
+    warnings.push("Possible over-splitting");
+  }
+
   const identicalWithoutReason = result.suggestions.filter(
     (suggestion) =>
       suggestion.original.trim() === suggestion.suggested.trim() && !hasUsefulIdenticalReason(suggestion),
@@ -329,6 +371,18 @@ function buildSampleQualityReport(sample: TorahSample, result: CleanTextResult):
 
   if (suggestionCount > 15) {
     score = Math.min(score, 84);
+  }
+
+  if (warnings.some((warning) => warning.includes("Standalone single-letter line"))) {
+    score = Math.min(score, 50);
+  }
+
+  if (warnings.some((warning) => warning.includes("Standalone Hebrew marker line"))) {
+    score = Math.min(score, 60);
+  }
+
+  if (warnings.some((warning) => warning.includes("Possible over-splitting"))) {
+    score = Math.min(score, 70);
   }
 
   if (suspiciousWordCount > 10 && rawWords < 250) {

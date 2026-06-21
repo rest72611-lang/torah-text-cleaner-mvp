@@ -237,6 +237,71 @@ function attachShortSectionMarkerBodies(text: string): string {
   );
 }
 
+function isSingleHebrewLetterParagraph(paragraph: string): boolean {
+  return /^[\u05d0-\u05ea]$/.test(paragraph.trim());
+}
+
+function isStandaloneHebrewMarkerParagraph(paragraph: string): boolean {
+  return /^[\u05d0-\u05ea]\.$/.test(paragraph.trim());
+}
+
+function isAllowedSectionMarker(paragraph: string): boolean {
+  return /^[\u05d0-\u05d3]\.$/.test(paragraph.trim());
+}
+
+function hasMeaningfulMarkerBody(paragraph: string): boolean {
+  const trimmed = paragraph.trim();
+  const words = trimmed.split(/\s+/).filter(Boolean);
+  return trimmed.length >= 8 || words.length >= 2;
+}
+
+function preventUnsafeStandaloneLetterParagraphs(text: string): string {
+  const paragraphs = text.split(/\n{2,}/);
+  const safeParagraphs: string[] = [];
+
+  for (let index = 0; index < paragraphs.length; index += 1) {
+    const paragraph = paragraphs[index].trim();
+    const nextParagraph = paragraphs[index + 1]?.trim() ?? "";
+
+    if (!paragraph) {
+      continue;
+    }
+
+    if (isSingleHebrewLetterParagraph(paragraph)) {
+      if (safeParagraphs.length > 0) {
+        safeParagraphs[safeParagraphs.length - 1] = `${safeParagraphs[safeParagraphs.length - 1]} ${paragraph}`;
+      } else if (nextParagraph) {
+        safeParagraphs.push(`${paragraph} ${nextParagraph}`);
+        index += 1;
+      } else {
+        safeParagraphs.push(paragraph);
+      }
+
+      continue;
+    }
+
+    if (isStandaloneHebrewMarkerParagraph(paragraph)) {
+      if (isAllowedSectionMarker(paragraph) && hasMeaningfulMarkerBody(nextParagraph)) {
+        safeParagraphs.push(`${paragraph} ${nextParagraph}`);
+        index += 1;
+      } else if (safeParagraphs.length > 0) {
+        safeParagraphs[safeParagraphs.length - 1] = `${safeParagraphs[safeParagraphs.length - 1]} ${paragraph}`;
+      } else if (nextParagraph) {
+        safeParagraphs.push(`${paragraph} ${nextParagraph}`);
+        index += 1;
+      } else {
+        safeParagraphs.push(paragraph);
+      }
+
+      continue;
+    }
+
+    safeParagraphs.push(paragraph);
+  }
+
+  return safeParagraphs.join("\n\n");
+}
+
 export function splitBeforeParagraphOpenings(text: string): string {
   let result = text;
 
@@ -281,12 +346,13 @@ export function splitBeforeParagraphOpenings(text: string): string {
   }
 
   result = attachShortSectionMarkerBodies(result);
+  result = preventUnsafeStandaloneLetterParagraphs(result);
 
   return result;
 }
 
 export function splitLongParagraphs(text: string): string {
-  return text
+  const result = text
     .split(/\n{2,}/)
     .map((paragraph) => {
       const words = paragraph.trim().split(/\s+/);
@@ -308,4 +374,6 @@ export function splitLongParagraphs(text: string): string {
         .replace(/([!?])\s+(?=[\u0590-\u05ff])/g, "$1\n\n");
     })
     .join("\n\n");
+
+  return preventUnsafeStandaloneLetterParagraphs(result);
 }
